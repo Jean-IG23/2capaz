@@ -11,6 +11,7 @@
             <div class="card-body">
                 <h5 class="card-title">Información del Evento</h5>
                 <p><strong>Deporte:</strong> {{ evento.deporte.nombre }}</p>
+                <p><strong>Sede Principal:</strong> {% if evento.sede %}{{ evento.sede.nombre }} ({{ evento.sede.ciudad }}){% else %}No asignada{% endif %}</p>
                 <p><strong>Fecha:</strong> {{ evento.fecha|date:"d/m/Y H:i" }}</p>
                 <p><strong>Lugar:</strong> {{ evento.lugar }}</p>
                 <p><strong>Descripción:</strong> {{ evento.descripcion|default:"Sin descripción" }}</p>
@@ -23,8 +24,36 @@
             <div class="card-body">
                 <h5 class="card-title">Acciones</h5>
                 <a href="{% url 'eventos:editar_evento' evento.pk %}" class="btn btn-warning w-100 mb-2">Editar</a>
+                <a href="{% url 'eventos:reportes_evento' %}?evento={{ evento.pk }}" class="btn btn-info w-100 mb-2">Ver Estadísticas</a>
                 <a href="{% url 'eventos:eliminar_evento' evento.pk %}" class="btn btn-danger w-100 mb-2">Eliminar</a>
                 <a href="{% url 'eventos:lista_eventos' %}" class="btn btn-secondary w-100">Volver a Lista</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Inscribir Participante</h5>
+                <form method="post" action="{% url 'eventos:inscribir_participante' evento.pk %}" class="row g-2">
+                    {% csrf_token %}
+                    <div class="col-7">
+                        <select name="participante_id" class="form-select" required>
+                            <option value="">Seleccione participante...</option>
+                            {% for p in todos_participantes %}
+                            <option value="{{ p.id }}">{{ p.nombre_completo }} ({{ p.email }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-3">
+                        <input type="text" name="numero_inscripcion" class="form-control" placeholder="Dorsal/N°">
+                    </div>
+                    <div class="col-2">
+                        <button type="submit" class="btn btn-primary w-100">+</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -41,7 +70,7 @@
                         <th>Nombre</th>
                         <th>Apellido</th>
                         <th>Email</th>
-                        <th>Teléfono</th>
+                        <th>Equipo</th>
                         <th>Acciones</th>
                     </tr>
                 </thead>
@@ -51,7 +80,7 @@
                         <td>{{ participante.nombre }}</td>
                         <td>{{ participante.apellido }}</td>
                         <td>{{ participante.email }}</td>
-                        <td>{{ participante.telefono|default:"-" }}</td>
+                        <td>{{ participante.equipo.nombre|default:"Independiente" }}</td>
                         <td>
                             <a href="{% url 'eventos:detalle_participante' participante.pk %}" class="btn btn-sm btn-info">Ver</a>
                         </td>
@@ -67,10 +96,45 @@
         {% endif %}
     </div>
 </div>
+
+{% if encuentros %}
+<div class="row mt-4">
+    <div class="col-12">
+        <h3>Encuentros Programados ({{ encuentros.count }})</h3>
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Jornada</th>
+                        <th>Local</th>
+                        <th>Marcador</th>
+                        <th>Visitante</th>
+                        <th>Sede</th>
+                        <th>Fecha</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for enc in encuentros %}
+                    <tr>
+                        <td>{{ enc.jornada|default:"-" }}</td>
+                        <td>{{ enc.equipo_local.nombre }}</td>
+                        <td><strong>{{ enc.marcador_local }} - {{ enc.marcador_visitante }}</strong></td>
+                        <td>{{ enc.equipo_visitante.nombre }}</td>
+                        <td>{{ enc.sede.nombre }}</td>
+                        <td>{{ enc.fecha_hora|date:"d/m/Y H:i" }}</td>
+                        <td><span class="badge bg-secondary">{{ enc.get_estado_display }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
 {% else %}
 <div class="alert alert-warning">
     Evento no encontrado.
 </div>
 {% endif %}
 {% endblock %}
-

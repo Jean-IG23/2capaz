@@ -1,8 +1,68 @@
-version: '3.8'
-
 services:
-  web:
+  # NODO 3 - Capa de Acceso a Datos / Persistencia (Miembro 3)
+  nodo-datos:
+    image: postgres:15-alpine
+    container_name: nodo-datos
+    hostname: nodo-datos
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=eventos_db
+      - POSTGRES_USER=eventos_user
+      - POSTGRES_PASSWORD=eventos_pass
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eventos_user -d eventos_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ncapas_net
+    restart: unless-stopped
+
+  # NODO 2 - Capa de Lógica de Negocio (Miembro 2)
+  nodo-negocio:
     build: .
+    container_name: nodo-negocio
+    hostname: nodo-negocio
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py runserver 0.0.0.0:8001"
+    volumes:
+      - .:/app
+    ports:
+      - "8001:8001"
+    environment:
+      - DEBUG=1
+      - SECRET_KEY=django-insecure-change-in-production
+      - DB_ENGINE=postgresql
+      - DB_NAME=eventos_db
+      - DB_USER=eventos_user
+      - DB_PASSWORD=eventos_pass
+      - DB_HOST=nodo-datos
+      - DB_PORT=5432
+      - NODE_NAME=nodo-negocio
+      - NODE_ROLE=NEGOCIO
+      - DATA_NODE_NAME=nodo-datos
+      - DISTRIBUTED_3_NODES=0
+    depends_on:
+      nodo-datos:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/api/negocio/health/')\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ncapas_net
+    restart: unless-stopped
+
+  # NODO 1 - Capa de Presentación (Miembro 1)
+  nodo-presentacion:
+    build: .
+    container_name: nodo-presentacion
+    hostname: nodo-presentacion
     command: python manage.py runserver 0.0.0.0:8000
     volumes:
       - .:/app
@@ -12,23 +72,28 @@ services:
     environment:
       - DEBUG=1
       - SECRET_KEY=django-insecure-change-in-production
+      - DB_ENGINE=postgresql
+      - DB_NAME=eventos_db
+      - DB_USER=eventos_user
+      - DB_PASSWORD=eventos_pass
+      - DB_HOST=nodo-datos
+      - DB_PORT=5432
+      - NODE_NAME=nodo-presentacion
+      - NODE_ROLE=PRESENTACION
+      - DATA_NODE_NAME=nodo-datos
+      - NEGOCIO_URL=http://nodo-negocio:8001
+      - DISTRIBUTED_3_NODES=1
     depends_on:
-      - db
+      nodo-negocio:
+        condition: service_healthy
+    networks:
+      - ncapas_net
     restart: unless-stopped
 
-  db:
-    image: postgres:15-alpine
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    environment:
-      - POSTGRES_DB=eventos_db
-      - POSTGRES_USER=eventos_user
-      - POSTGRES_PASSWORD=eventos_pass
-    ports:
-      - "5432:5432"
-    restart: unless-stopped
+networks:
+  ncapas_net:
+    driver: bridge
 
 volumes:
   postgres_data:
   static_volume:
-

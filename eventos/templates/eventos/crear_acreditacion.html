@@ -1,0 +1,54 @@
+{% extends 'eventos/base.html' %}
+
+{% block title %}Emitir Acreditación - Sistema de Eventos Deportivos{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <h1>Emitir Acreditación para Check-in</h1>
+        <form method="post" class="mt-4">
+            {% csrf_token %}
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.evento.id_for_label }}" class="form-label">{{ form.evento.label }}</label>
+                    {{ form.evento }}
+                    {% if form.evento.errors %}<div class="text-danger">{{ form.evento.errors }}</div>{% endif %}
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.participante.id_for_label }}" class="form-label">{{ form.participante.label }}</label>
+                    {{ form.participante }}
+                    {% if form.participante.errors %}<div class="text-danger">{{ form.participante.errors }}</div>{% endif %}
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.equipo.id_for_label }}" class="form-label">{{ form.equipo.label }}</label>
+                    {{ form.equipo }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.encuentro.id_for_label }}" class="form-label">{{ form.encuentro.label }}</label>
+                    {{ form.encuentro }}
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.rol.id_for_label }}" class="form-label">{{ form.rol.label }}</label>
+                    {{ form.rol }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.codigo_acreditacion.id_for_label }}" class="form-label">{{ form.codigo_acreditacion.label }}</label>
+                    {{ form.codigo_acreditacion }}
+                </div>
+            </div>
+            <div class="mb-3">
+                <label for="{{ form.observaciones.id_for_label }}" class="form-label">{{ form.observaciones.label }}</label>
+                {{ form.observaciones }}
+            </div>
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <a href="{% url 'eventos:lista_acreditaciones' %}" class="btn btn-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary">Emitir Acreditación</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

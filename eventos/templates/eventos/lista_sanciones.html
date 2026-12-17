@@ -1,0 +1,93 @@
+{% extends 'eventos/base.html' %}
+
+{% block title %}Sanciones e Incidencias - Sistema de Eventos Deportivos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Gestión de Sanciones e Incidencias</h1>
+    <a href="{% url 'eventos:crear_sancion' %}" class="btn btn-danger">Registrar Sanción / Incidencia</a>
+</div>
+
+<form method="get" class="card card-body mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label">Evento</label>
+            <select name="evento" class="form-select">
+                <option value="">Todos los eventos</option>
+                {% for ev in eventos %}
+                    <option value="{{ ev.id }}" {% if filtro_evento == ev.id|stringformat:"s" %}selected{% endif %}>{{ ev.nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Estado</label>
+            <select name="estado" class="form-select">
+                <option value="">Todos</option>
+                {% for cod, lbl in estados %}
+                    <option value="{{ cod }}" {% if filtro_estado == cod %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Gravedad</label>
+            <select name="gravedad" class="form-select">
+                <option value="">Todas</option>
+                {% for cod, lbl in gravedades %}
+                    <option value="{{ cod }}" {% if filtro_gravedad == cod %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+        </div>
+    </div>
+</form>
+
+{% if sanciones %}
+<div class="table-responsive">
+    <table class="table table-striped table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>Fecha</th>
+                <th>Evento</th>
+                <th>Tipo / Gravedad</th>
+                <th>Implicado</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in sanciones %}
+            <tr>
+                <td>{{ s.fecha_incidencia|date:"d/m/Y H:i" }}</td>
+                <td>{{ s.evento.nombre }}</td>
+                <td>
+                    <strong>{{ s.get_tipo_display }}</strong><br>
+                    <span class="badge bg-{% if s.gravedad == 'MUY_GRAVE' %}danger{% elif s.gravedad == 'GRAVE' %}warning text-dark{% else %}secondary{% endif %}">
+                        {{ s.get_gravedad_display }}
+                    </span>
+                </td>
+                <td>
+                    {% if s.participante %}<div>👤 {{ s.participante.nombre_completo }}</div>{% endif %}
+                    {% if s.equipo %}<div>🛡️ {{ s.equipo.nombre }}</div>{% endif %}
+                </td>
+                <td>
+                    <span class="badge bg-{% if s.estado == 'ACTIVA' %}danger{% elif s.estado == 'CUMPLIDA' %}success{% elif s.estado == 'APELADA' %}warning text-dark{% else %}secondary{% endif %}">
+                        {{ s.get_estado_display }}
+                    </span>
+                </td>
+                <td>
+                    <a href="{% url 'eventos:detalle_sancion' s.pk %}" class="btn btn-sm btn-info">Gestionar</a>
+                    <a href="{% url 'eventos:eliminar_sancion' s.pk %}" class="btn btn-sm btn-danger">Eliminar</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info">
+    No hay sanciones ni incidencias registradas. <a href="{% url 'eventos:crear_sancion' %}">Registrar una</a>
+</div>
+{% endif %}
+{% endblock %}

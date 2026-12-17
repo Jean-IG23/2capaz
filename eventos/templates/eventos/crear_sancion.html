@@ -1,0 +1,62 @@
+{% extends 'eventos/base.html' %}
+
+{% block title %}Registrar Sanción - Sistema de Eventos Deportivos{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <h1>Registrar Sanción o Incidencia</h1>
+        <form method="post" class="mt-4">
+            {% csrf_token %}
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.evento.id_for_label }}" class="form-label">{{ form.evento.label }}</label>
+                    {{ form.evento }}
+                    {% if form.evento.errors %}<div class="text-danger">{{ form.evento.errors }}</div>{% endif %}
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.encuentro.id_for_label }}" class="form-label">{{ form.encuentro.label }}</label>
+                    {{ form.encuentro }}
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.participante.id_for_label }}" class="form-label">{{ form.participante.label }}</label>
+                    {{ form.participante }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.equipo.id_for_label }}" class="form-label">{{ form.equipo.label }}</label>
+                    {{ form.equipo }}
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.tipo.id_for_label }}" class="form-label">{{ form.tipo.label }}</label>
+                    {{ form.tipo }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.gravedad.id_for_label }}" class="form-label">{{ form.gravedad.label }}</label>
+                    {{ form.gravedad }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="{{ form.fecha_fin_suspension.id_for_label }}" class="form-label">{{ form.fecha_fin_suspension.label }}</label>
+                    {{ form.fecha_fin_suspension }}
+                </div>
+            </div>
+            <div class="mb-3">
+                <label for="{{ form.descripcion.id_for_label }}" class="form-label">{{ form.descripcion.label }}</label>
+                {{ form.descripcion }}
+                {% if form.descripcion.errors %}<div class="text-danger">{{ form.descripcion.errors }}</div>{% endif %}
+            </div>
+            <div class="mb-3">
+                <label for="{{ form.resolucion.id_for_label }}" class="form-label">{{ form.resolucion.label }}</label>
+                {{ form.resolucion }}
+            </div>
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                <a href="{% url 'eventos:lista_sanciones' %}" class="btn btn-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-danger">Registrar Sanción</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

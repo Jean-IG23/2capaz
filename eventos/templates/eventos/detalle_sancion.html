@@ -1,0 +1,53 @@
+{% extends 'eventos/base.html' %}
+
+{% block title %}Detalle de Sanción - Sistema de Eventos Deportivos{% endblock %}
+
+{% block content %}
+{% if sancion %}
+<div class="row">
+    <div class="col-md-7">
+        <h1>{{ sancion.get_tipo_display }}</h1>
+        <div class="card mt-3">
+            <div class="card-body">
+                <p><strong>Evento:</strong> {{ sancion.evento.nombre }}</p>
+                <p><strong>Encuentro:</strong> {{ sancion.encuentro|default:"No asociado a encuentro específico" }}</p>
+                <p><strong>Participante:</strong> {{ sancion.participante.nombre_completo|default:"-" }}</p>
+                <p><strong>Equipo:</strong> {{ sancion.equipo.nombre|default:"-" }}</p>
+                <p><strong>Gravedad:</strong> {{ sancion.get_gravedad_display }}</p>
+                <p><strong>Estado Actual:</strong> <span class="badge bg-dark">{{ sancion.get_estado_display }}</span></p>
+                <p><strong>Fecha de Incidencia:</strong> {{ sancion.fecha_incidencia|date:"d/m/Y H:i" }}</p>
+                <p><strong>Fin de Suspensión:</strong> {{ sancion.fecha_fin_suspension|date:"d/m/Y"|default:"Indefinida / No aplica" }}</p>
+                <p><strong>Descripción:</strong> {{ sancion.descripcion }}</p>
+                <p><strong>Resolución:</strong> {{ sancion.resolucion|default:"Pendiente" }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="card mt-3">
+            <div class="card-body">
+                <h5 class="card-title">Actualizar Estado / Resolución</h5>
+                <form method="post" action="{% url 'eventos:cambiar_estado_sancion' sancion.pk %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Nuevo Estado</label>
+                        <select name="estado" class="form-select">
+                            {% for cod, lbl in sancion.ESTADO_CHOICES %}
+                                <option value="{{ cod }}" {% if sancion.estado == cod %}selected{% endif %}>{{ lbl }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Resolución / Comentario</label>
+                        <textarea name="resolucion" class="form-control" rows="3">{{ sancion.resolucion|default:"" }}</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 mb-2">Guardar Resolución</button>
+                </form>
+                <a href="{% url 'eventos:lista_sanciones' %}" class="btn btn-secondary w-100">Volver a Lista</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-warning">Sanción no encontrada.</div>
+{% endif %}
+{% endblock %}

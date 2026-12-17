@@ -1,0 +1,37 @@
+{% extends 'eventos/base.html' %}
+
+{% block title %}Detalle de Encuentro - Sistema de Eventos Deportivos{% endblock %}
+
+{% block content %}
+{% if encuentro %}
+<div class="row">
+    <div class="col-md-8">
+        <h1>{{ encuentro.equipo_local.nombre }} vs {{ encuentro.equipo_visitante.nombre }}</h1>
+        <div class="card mt-4">
+            <div class="card-body">
+                <h5 class="card-title">Información del Encuentro</h5>
+                <p><strong>Evento:</strong> <a href="{% url 'eventos:detalle_evento' encuentro.evento.pk %}">{{ encuentro.evento.nombre }}</a></p>
+                <p><strong>Sede:</strong> <a href="{% url 'eventos:detalle_sede' encuentro.sede.pk %}">{{ encuentro.sede.nombre }} ({{ encuentro.sede.ciudad }})</a></p>
+                <p><strong>Fecha y Hora:</strong> {{ encuentro.fecha_hora|date:"d/m/Y H:i" }} ({{ encuentro.duracion_minutos }} min)</p>
+                <p><strong>Jornada / Fase:</strong> {{ encuentro.jornada|default:"No especificada" }}</p>
+                <p><strong>Estado:</strong> {{ encuentro.get_estado_display }}</p>
+                <p><strong>Marcador:</strong> <span class="badge bg-dark fs-5">{{ encuentro.marcador_local }} - {{ encuentro.marcador_visitante }}</span></p>
+                <p><strong>Observaciones:</strong> {{ encuentro.observaciones|default:"Sin observaciones" }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Acciones</h5>
+                <a href="{% url 'eventos:editar_encuentro' encuentro.pk %}" class="btn btn-warning w-100 mb-2">Editar / Registrar Marcador</a>
+                <a href="{% url 'eventos:eliminar_encuentro' encuentro.pk %}" class="btn btn-danger w-100 mb-2">Eliminar</a>
+                <a href="{% url 'eventos:lista_encuentros' %}" class="btn btn-secondary w-100">Volver al Calendario</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-warning">Encuentro no encontrado.</div>
+{% endif %}
+{% endblock %}

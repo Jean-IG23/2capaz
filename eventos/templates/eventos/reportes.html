@@ -1,0 +1,168 @@
+{% extends 'eventos/base.html' %}
+
+{% block title %}Reportes y Estadísticas - Sistema de Eventos Deportivos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h1>Reportes y Estadísticas del Evento</h1>
+    <a href="{% url 'eventos:exportar_reporte_csv' %}{% if filtro_evento %}?evento={{ filtro_evento }}{% endif %}" class="btn btn-success">
+        Exportar CSV
+    </a>
+</div>
+
+<form method="get" class="card card-body mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-9">
+            <label class="form-label">Filtrar por Evento</label>
+            <select name="evento" class="form-select">
+                <option value="">Consolidado General de Todos los Eventos</option>
+                {% for ev in eventos %}
+                    <option value="{{ ev.id }}" {% if filtro_evento == ev.id|stringformat:"s" %}selected{% endif %}>{{ ev.nombre }} ({{ ev.deporte.nombre }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-grid">
+            <button type="submit" class="btn btn-primary">Generar Reporte</button>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted">Encuentros Totales</h6>
+                <h3>{{ reporte.resumen_encuentros.total }}</h3>
+                <small class="text-muted">Finalizados: {{ reporte.resumen_encuentros.finalizados }} | Programados: {{ reporte.resumen_encuentros.programados }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted">Tasa de Asistencia (Check-in)</h6>
+                <h3 class="text-success">{{ reporte.acreditaciones.tasa_asistencia }}%</h3>
+                <small class="text-muted">{{ reporte.acreditaciones.checkin }} de {{ reporte.acreditaciones.total }} acreditados</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted">Incidencias / Sanciones</h6>
+                <h3 class="text-danger">{{ reporte.sanciones.total }}</h3>
+                <small class="text-muted">Activas globales: {{ reporte.conteos_globales.total_sanciones_activas }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted">Equipos / Sedes Activas</h6>
+                <h3>{{ reporte.conteos_globales.total_equipos }} / {{ reporte.conteos_globales.total_sedes }}</h3>
+                <small class="text-muted">Clubes y Escenarios</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header bg-dark text-white">
+        Tabla de Posiciones y Rendimiento (Encuentros Finalizados)
+    </div>
+    <div class="card-body">
+        {% if reporte.tabla_posiciones %}
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Equipo</th>
+                        <th>Deporte</th>
+                        <th>PJ</th>
+                        <th>PG</th>
+                        <th>PE</th>
+                        <th>PP</th>
+                        <th>GF</th>
+                        <th>GC</th>
+                        <th>DG</th>
+                        <th>PTS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in reporte.tabla_posiciones %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ row.equipo.nombre }}</strong></td>
+                        <td>{{ row.equipo.deporte.nombre }}</td>
+                        <td>{{ row.pj }}</td>
+                        <td>{{ row.pg }}</td>
+                        <td>{{ row.pe }}</td>
+                        <td>{{ row.pp }}</td>
+                        <td>{{ row.gf }}</td>
+                        <td>{{ row.gc }}</td>
+                        <td>{{ row.dg }}</td>
+                        <td><span class="badge bg-primary fs-6">{{ row.pts }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info mb-0">No hay encuentros finalizados para calcular posiciones todavía.</div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-secondary text-white">Uso de Sedes / Escenarios</div>
+            <div class="card-body">
+                {% if reporte.uso_sedes %}
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>Sede</th><th>Ciudad</th><th>Capacidad</th><th>Encuentros</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for us in reporte.uso_sedes %}
+                        <tr>
+                            <td>{{ us.sede__nombre }}</td>
+                            <td>{{ us.sede__ciudad }}</td>
+                            <td>{{ us.sede__capacidad }}</td>
+                            <td><span class="badge bg-info text-dark">{{ us.total_encuentros }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="text-muted mb-0">Sin encuentros asignados a sedes.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-danger text-white">Desglose de Sanciones por Tipo y Gravedad</div>
+            <div class="card-body">
+                {% if reporte.sanciones.total > 0 %}
+                <h6>Por Tipo</h6>
+                <ul>
+                    {% for t in reporte.sanciones.por_tipo %}
+                    <li>{{ t.tipo }}: <strong>{{ t.total }}</strong></li>
+                    {% endfor %}
+                </ul>
+                <h6>Por Gravedad</h6>
+                <ul>
+                    {% for g in reporte.sanciones.por_gravedad %}
+                    <li>{{ g.gravedad }}: <strong>{{ g.total }}</strong></li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted mb-0">No se registran sanciones para este filtro.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -27,6 +27,36 @@
     </div>
 </div>
 
+{% if equipos %}
+<div class="row mt-4">
+    <div class="col-12">
+        <h3>Equipos de este Deporte ({{ equipos.count }})</h3>
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Ciudad</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for eq in equipos %}
+                    <tr>
+                        <td>{{ eq.nombre }}</td>
+                        <td>{{ eq.ciudad }}</td>
+                        <td>{{ eq.get_estado_display }}</td>
+                        <td><a href="{% url 'eventos:detalle_equipo' eq.pk %}" class="btn btn-sm btn-info">Ver</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 {% if eventos %}
 <div class="row mt-4">
     <div class="col-12">
@@ -64,4 +94,3 @@
 </div>
 {% endif %}
 {% endblock %}
-

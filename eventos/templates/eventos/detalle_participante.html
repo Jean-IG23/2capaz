@@ -14,6 +14,7 @@
                 <p><strong>Apellido:</strong> {{ participante.apellido }}</p>
                 <p><strong>Email:</strong> {{ participante.email }}</p>
                 <p><strong>Teléfono:</strong> {{ participante.telefono|default:"No registrado" }}</p>
+                <p><strong>Equipo / Club:</strong> {% if participante.equipo %}<a href="{% url 'eventos:detalle_equipo' participante.equipo.pk %}">{{ participante.equipo.nombre }}</a>{% else %}Independiente{% endif %}</p>
                 <p><strong>Fecha de Creación:</strong> {{ participante.fecha_creacion|date:"d/m/Y H:i" }}</p>
             </div>
         </div>
@@ -69,4 +70,3 @@
 </div>
 {% endif %}
 {% endblock %}
-

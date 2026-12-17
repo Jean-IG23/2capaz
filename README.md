@@ -43,13 +43,26 @@ El proyecto sigue una arquitectura en 3 capas bien definida:
 
 ## Características
 
-- ✅ CRUD completo para Deportes, Eventos y Participantes
-- ✅ Relaciones entre entidades (Evento-Deporte, Evento-Participantes)
-- ✅ Validaciones de negocio en la capa de servicios
-- ✅ Separación clara de responsabilidades entre capas
-- ✅ Interfaz web funcional con navegación entre páginas
-- ✅ Admin de Django configurado para gestión rápida
+- ✅ CRUD completo para **Deportes**, **Sedes / Escenarios deportivos**, **Equipos / Clubes**, **Eventos** y **Participantes**
+- ✅ **Calendario y programación de encuentros** con validación de solapamientos por sede y registro de marcadores
+- ✅ **Control de asistencia y acreditación (Check-in)** con códigos únicos y validación de sanciones activas
+- ✅ **Gestión de sanciones e incidencias** con seguimiento de resoluciones
+- ✅ **Reportes y estadísticas del evento** (tabla de posiciones, tasa de check-in, uso de sedes y exportación CSV)
+- ✅ **Despliegue Docker en 3 Nodos** (`nodo-presentacion`, `nodo-negocio`, `nodo-datos`) simulando 1 miembro por capa
+- ✅ **ADRs e Informe de Auditoría de ADRs** en `docs/adr/` y `docs/INFORME_AUDITORIA_ADR.md`
+- ✅ **Guion de Video de Evidencia** en `GUION_VIDEO.md`
 - ✅ Pipeline CI/CD con GitHub Actions
+
+## Despliegue en Docker (3 Nodos N-Capas)
+
+```bash
+docker compose up --build -d
+docker compose exec nodo-negocio python manage.py seed_demo_data
+```
+
+- **Nodo 1 - Presentación (`nodo-presentacion`)**: http://localhost:8000 (Panel 3 Nodos: http://localhost:8000/arquitectura-nodos/)
+- **Nodo 2 - Lógica de Negocio (`nodo-negocio`)**: http://localhost:8001/api/negocio/health/
+- **Nodo 3 - Acceso a Datos (`nodo-datos`)**: PostgreSQL 15 en puerto `5432`
 
 ## Modelos de Datos
 

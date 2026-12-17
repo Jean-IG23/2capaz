@@ -1,0 +1,93 @@
+{% extends 'eventos/base.html' %}
+
+{% block title %}Calendario de Encuentros - Sistema de Eventos Deportivos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Calendario y Programación de Encuentros</h1>
+    <a href="{% url 'eventos:crear_encuentro' %}" class="btn btn-primary">Programar Encuentro</a>
+</div>
+
+<form method="get" class="card card-body mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label">Evento</label>
+            <select name="evento" class="form-select">
+                <option value="">Todos los eventos</option>
+                {% for ev in eventos %}
+                    <option value="{{ ev.id }}" {% if filtro_evento == ev.id|stringformat:"s" %}selected{% endif %}>{{ ev.nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Sede</label>
+            <select name="sede" class="form-select">
+                <option value="">Todas las sedes</option>
+                {% for s in sedes %}
+                    <option value="{{ s.id }}" {% if filtro_sede == s.id|stringformat:"s" %}selected{% endif %}>{{ s.nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Estado</label>
+            <select name="estado" class="form-select">
+                <option value="">Todos los estados</option>
+                {% for cod, lbl in estados %}
+                    <option value="{{ cod }}" {% if filtro_estado == cod %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+        </div>
+    </div>
+</form>
+
+{% if encuentros %}
+<div class="table-responsive">
+    <table class="table table-striped table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>Fecha y Hora</th>
+                <th>Evento / Jornada</th>
+                <th>Local</th>
+                <th>Marcador</th>
+                <th>Visitante</th>
+                <th>Sede</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for enc in encuentros %}
+            <tr>
+                <td>{{ enc.fecha_hora|date:"d/m/Y H:i" }}</td>
+                <td>
+                    <strong>{{ enc.evento.nombre }}</strong><br>
+                    <small class="text-muted">{{ enc.jornada|default:"Sin jornada" }}</small>
+                </td>
+                <td>{{ enc.equipo_local.nombre }}</td>
+                <td><span class="badge bg-dark fs-6">{{ enc.marcador_local }} - {{ enc.marcador_visitante }}</span></td>
+                <td>{{ enc.equipo_visitante.nombre }}</td>
+                <td>{{ enc.sede.nombre }}</td>
+                <td>
+                    <span class="badge bg-{% if enc.estado == 'FINALIZADO' %}success{% elif enc.estado == 'EN_CURSO' %}warning text-dark{% elif enc.estado == 'CANCELADO' %}danger{% else %}primary{% endif %}">
+                        {{ enc.get_estado_display }}
+                    </span>
+                </td>
+                <td>
+                    <a href="{% url 'eventos:detalle_encuentro' enc.pk %}" class="btn btn-sm btn-info">Ver</a>
+                    <a href="{% url 'eventos:editar_encuentro' enc.pk %}" class="btn btn-sm btn-warning">Editar</a>
+                    <a href="{% url 'eventos:eliminar_encuentro' enc.pk %}" class="btn btn-sm btn-danger">Eliminar</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info">
+    No hay encuentros programados. <a href="{% url 'eventos:crear_encuentro' %}">Programar el primero</a>
+</div>
+{% endif %}
+{% endblock %}

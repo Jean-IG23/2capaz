@@ -1,0 +1,89 @@
+{% extends 'eventos/base.html' %}
+
+{% block title %}Asistencia y Acreditación (Check-in) - Sistema de Eventos Deportivos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Control de Asistencia y Acreditación (Check-in)</h1>
+    <a href="{% url 'eventos:crear_acreditacion' %}" class="btn btn-primary">Emitir Acreditación</a>
+</div>
+
+<form method="get" class="card card-body mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label">Evento</label>
+            <select name="evento" class="form-select">
+                <option value="">Todos los eventos</option>
+                {% for ev in eventos %}
+                    <option value="{{ ev.id }}" {% if filtro_evento == ev.id|stringformat:"s" %}selected{% endif %}>{{ ev.nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Estado</label>
+            <select name="estado" class="form-select">
+                <option value="">Todos los estados</option>
+                {% for cod, lbl in estados %}
+                    <option value="{{ cod }}" {% if filtro_estado == cod %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+        </div>
+    </div>
+</form>
+
+{% if acreditaciones %}
+<div class="table-responsive">
+    <table class="table table-striped table-hover">
+        <thead class="table-dark">
+            <tr>
+                <th>Código</th>
+                <th>Participante</th>
+                <th>Rol</th>
+                <th>Evento</th>
+                <th>Equipo</th>
+                <th>Estado</th>
+                <th>Hora Check-in</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ac in acreditaciones %}
+            <tr>
+                <td><code>{{ ac.codigo_acreditacion }}</code></td>
+                <td><strong>{{ ac.participante.nombre_completo }}</strong></td>
+                <td>{{ ac.get_rol_display }}</td>
+                <td>{{ ac.evento.nombre }}</td>
+                <td>{{ ac.equipo.nombre|default:"-" }}</td>
+                <td>
+                    <span class="badge bg-{% if ac.estado == 'CHECK_IN' %}success{% elif ac.estado == 'ACREDITADO' %}info text-dark{% elif ac.estado == 'AUSENTE' %}warning text-dark{% elif ac.estado == 'RECHAZADO' %}danger{% else %}secondary{% endif %}">
+                        {{ ac.get_estado_display }}
+                    </span>
+                </td>
+                <td>{{ ac.fecha_checkin|date:"d/m/Y H:i"|default:"-" }}</td>
+                <td class="d-flex gap-1">
+                    {% if ac.estado != 'CHECK_IN' %}
+                    <form method="post" action="{% url 'eventos:realizar_checkin' ac.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-success">Check-in</button>
+                    </form>
+                    <form method="post" action="{% url 'eventos:marcar_ausente' ac.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-warning">Ausente</button>
+                    </form>
+                    {% endif %}
+                    <a href="{% url 'eventos:eliminar_acreditacion' ac.pk %}" class="btn btn-sm btn-danger">Eliminar</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info">
+    No hay acreditaciones registradas. <a href="{% url 'eventos:crear_acreditacion' %}">Emitir la primera</a>
+</div>
+{% endif %}
+{% endblock %}

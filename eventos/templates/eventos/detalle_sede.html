@@ -1,0 +1,66 @@
+{% extends 'eventos/base.html' %}
+
+{% block title %}Detalle de Sede - Sistema de Eventos Deportivos{% endblock %}
+
+{% block content %}
+{% if sede %}
+<div class="row">
+    <div class="col-md-8">
+        <h1>{{ sede.nombre }}</h1>
+        <div class="card mt-4">
+            <div class="card-body">
+                <h5 class="card-title">Información del Escenario Deportivo</h5>
+                <p><strong>Tipo:</strong> {{ sede.get_tipo_display }}</p>
+                <p><strong>Ciudad:</strong> {{ sede.ciudad }}</p>
+                <p><strong>Dirección:</strong> {{ sede.direccion }}</p>
+                <p><strong>Capacidad:</strong> {{ sede.capacidad }} espectadores</p>
+                <p><strong>Estado:</strong> {% if sede.disponible %}Disponible{% else %}No Disponible{% endif %}</p>
+                <p><strong>Observaciones:</strong> {{ sede.observaciones|default:"Sin observaciones" }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Acciones</h5>
+                <a href="{% url 'eventos:editar_sede' sede.pk %}" class="btn btn-warning w-100 mb-2">Editar</a>
+                <a href="{% url 'eventos:eliminar_sede' sede.pk %}" class="btn btn-danger w-100 mb-2">Eliminar</a>
+                <a href="{% url 'eventos:lista_sedes' %}" class="btn btn-secondary w-100">Volver a Lista</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if encuentros %}
+<div class="row mt-4">
+    <div class="col-12">
+        <h3>Encuentros Programados en esta Sede ({{ encuentros.count }})</h3>
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Evento</th>
+                        <th>Encuentro</th>
+                        <th>Fecha y Hora</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for enc in encuentros %}
+                    <tr>
+                        <td>{{ enc.evento.nombre }}</td>
+                        <td>{{ enc.equipo_local.nombre }} vs {{ enc.equipo_visitante.nombre }}</td>
+                        <td>{{ enc.fecha_hora|date:"d/m/Y H:i" }}</td>
+                        <td><span class="badge bg-info">{{ enc.get_estado_display }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% else %}
+<div class="alert alert-warning">Sede no encontrada.</div>
+{% endif %}
+{% endblock %}
