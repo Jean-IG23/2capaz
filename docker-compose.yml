@@ -1,5 +1,5 @@
 services:
-  # NODO 3 - Capa de Acceso a Datos / Persistencia (Miembro 3)
+  # NODO 2 - Capa 2: Acceso a Datos / Persistencia (Miembro 2 - Rama: capa-datos)
   nodo-datos:
     image: postgres:15-alpine
     container_name: nodo-datos
@@ -18,52 +18,17 @@ services:
       timeout: 5s
       retries: 10
     networks:
-      - ncapas_net
+      - capas2_net
     restart: unless-stopped
 
-  # NODO 2 - Capa de Lógica de Negocio (Miembro 2)
-  nodo-negocio:
+  # NODO 1 - Capa 1: Aplicación [Presentación + Lógica de Negocio] (Miembro 1 - Rama: capa-aplicacion)
+  nodo-aplicacion:
     build: .
-    container_name: nodo-negocio
-    hostname: nodo-negocio
+    container_name: nodo-aplicacion
+    hostname: nodo-aplicacion
     command: >
       sh -c "python manage.py migrate --noinput &&
-             python manage.py runserver 0.0.0.0:8001"
-    volumes:
-      - .:/app
-    ports:
-      - "8001:8001"
-    environment:
-      - DEBUG=1
-      - SECRET_KEY=django-insecure-change-in-production
-      - DB_ENGINE=postgresql
-      - DB_NAME=eventos_db
-      - DB_USER=eventos_user
-      - DB_PASSWORD=eventos_pass
-      - DB_HOST=nodo-datos
-      - DB_PORT=5432
-      - NODE_NAME=nodo-negocio
-      - NODE_ROLE=NEGOCIO
-      - DATA_NODE_NAME=nodo-datos
-      - DISTRIBUTED_3_NODES=0
-    depends_on:
-      nodo-datos:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/api/negocio/health/')\""]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    networks:
-      - ncapas_net
-    restart: unless-stopped
-
-  # NODO 1 - Capa de Presentación (Miembro 1)
-  nodo-presentacion:
-    build: .
-    container_name: nodo-presentacion
-    hostname: nodo-presentacion
-    command: python manage.py runserver 0.0.0.0:8000
+             python manage.py runserver 0.0.0.0:8000"
     volumes:
       - .:/app
       - static_volume:/app/staticfiles
@@ -78,20 +43,24 @@ services:
       - DB_PASSWORD=eventos_pass
       - DB_HOST=nodo-datos
       - DB_PORT=5432
-      - NODE_NAME=nodo-presentacion
-      - NODE_ROLE=PRESENTACION
+      - ARCHITECTURE_LAYERS=2
+      - NODE_NAME=nodo-aplicacion
+      - NODE_ROLE=APLICACION
       - DATA_NODE_NAME=nodo-datos
-      - NEGOCIO_URL=http://nodo-negocio:8001
-      - DISTRIBUTED_3_NODES=1
     depends_on:
-      nodo-negocio:
+      nodo-datos:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/capas/health/')\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     networks:
-      - ncapas_net
+      - capas2_net
     restart: unless-stopped
 
 networks:
-  ncapas_net:
+  capas2_net:
     driver: bridge
 
 volumes:

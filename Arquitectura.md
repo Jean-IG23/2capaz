@@ -3,7 +3,7 @@
 ## Índice
 
 1. [Introducción](#introducción)
-2. [Arquitectura en 3 Capas](#arquitectura-en-3-capas)
+2. [Arquitectura en 2 Capas](#arquitectura-en-2-capas)
 3. [Patrón MVC](#patrón-mvc)
 4. [Descripción de Capas](#descripción-de-capas)
 5. [Flujo de Datos](#flujo-de-datos)
@@ -15,7 +15,7 @@
 
 ## Introducción
 
-El Sistema de Eventos Deportivos está diseñado siguiendo una **Arquitectura en 3 Capas** (Three-Tier Architecture) combinada con el patrón **MVC** (Model-View-Controller). Esta arquitectura proporciona una separación clara de responsabilidades, facilitando el mantenimiento, la escalabilidad y la prueba del sistema.
+El Sistema de Eventos Deportivos está diseñado siguiendo una **Arquitectura en 2 Capas** (Two-Tier Architecture) organizada internamente con MVC, Service Layer y Repository Pattern. Esta arquitectura permite dividir claramente el trabajo entre 2 nodos Docker y 2 ramas Git (`capa-aplicacion` y `capa-datos`), manteniendo bajo acoplamiento y alta cohesión.
 
 ### Principios Arquitectónicos
 
@@ -27,49 +27,34 @@ El Sistema de Eventos Deportivos está diseñado siguiendo una **Arquitectura en
 
 ---
 
-## Arquitectura en 3 Capas
+## Arquitectura en 2 Capas
 
-La arquitectura del sistema se organiza en tres capas principales:
+La arquitectura del sistema se organiza en dos capas físicas y lógicas principales:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                    CAPA DE PRESENTACIÓN                      │
-│  ┌──────────────────┐         ┌──────────────────┐       │
-│  │   Controllers     │         │     Templates      │       │
-│  │   (Django Views)  │         │      (HTML)        │       │
-│  └──────────────────┘         └──────────────────┘       │
-│           │                              │                   │
-│           └──────────┬───────────────────┘                   │
-│                      │                                       │
-└──────────────────────┼───────────────────────────────────────┘
-                       │
-                       ▼
+│        CAPA 1: APLICACIÓN (PRESENTACIÓN + NEGOCIO)          │
+│                Nodo: nodo-aplicacion (:8000)                │
+│                   Rama: capa-aplicacion                     │
+│  ┌──────────────────┐         ┌──────────────────┐         │
+│  │   Views / Forms   │────────▶│     Services     │         │
+│  │   & Templates     │         │ (Business Logic) │         │
+│  └──────────────────┘         └──────────────────┘         │
+└───────────────────────────────────────┬─────────────────────┘
+                                        │
+                                        ▼
 ┌─────────────────────────────────────────────────────────────┐
-│              CAPA DE LÓGICA DE NEGOCIO                      │
-│  ┌──────────────────────────────────────────────────────┐  │
-│  │              Services (Business Logic)               │  │
-│  │  - DeporteService                                     │  │
-│  │  - EventoService                                     │  │
-│  │  - ParticipanteService                                │  │
-│  └──────────────────────────────────────────────────────┘  │
-│                       │                                      │
-└───────────────────────┼──────────────────────────────────────┘
-                       │
-                       ▼
-┌─────────────────────────────────────────────────────────────┐
-│              CAPA DE ACCESO A DATOS                         │
-│  ┌──────────────────┐         ┌──────────────────┐       │
-│  │     Models        │         │   Repositories   │       │
-│  │  (Django ORM)     │         │  (Data Access)   │       │
-│  └──────────────────┘         └──────────────────┘       │
-│           │                              │                   │
-│           └──────────┬───────────────────┘                   │
-│                      │                                       │
-│                      ▼                                       │
-│              ┌──────────────┐                              │
-│              │   Database    │                              │
-│              │   (SQLite)    │                              │
-│              └──────────────┘                              │
+│         CAPA 2: ACCESO A DATOS Y PERSISTENCIA               │
+│                 Nodo: nodo-datos (:5432)                    │
+│                     Rama: capa-datos                        │
+│  ┌──────────────────┐         ┌──────────────────┐         │
+│  │   Repositories   │────────▶│      Models      │         │
+│  │  (Data Access)   │         │  (Django ORM)    │         │
+│  └──────────────────┘         └────────┬─────────┘         │
+│                                        ▼                    │
+│                              ┌──────────────────┐          │
+│                              │  PostgreSQL 15   │          │
+│                              └──────────────────┘          │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -77,7 +62,7 @@ La arquitectura del sistema se organiza en tres capas principales:
 
 ## Patrón MVC
 
-El sistema implementa el patrón MVC de Django, que se adapta a la arquitectura en 3 capas:
+El sistema implementa el patrón MVC de Django adaptado a la arquitectura en 2 capas:
 
 ### Modelo (Model)
 - **Ubicación**: `eventos/models.py`
@@ -98,7 +83,7 @@ El sistema implementa el patrón MVC de Django, que se adapta a la arquitectura 
 - **Responsabilidad**: Maneja las peticiones HTTP, coordina entre Model y View
 - **Componentes**: Clases basadas en vistas (CBV) que procesan las solicitudes
 
-### Integración MVC con 3 Capas
+### Integración MVC en 2 Capas
 
 ```
 Request → Controller (View) → Service (Business Logic) → Repository (Data Access) → Model (Database)
@@ -530,7 +515,7 @@ Usuario    Controller    Service      Repository    Database
 
 ## Conclusiones
 
-La arquitectura en 3 capas implementada en el Sistema de Eventos Deportivos proporciona:
+La arquitectura en 2 capas implementada en el Sistema de Eventos Deportivos proporciona:
 
 - ✅ **Claridad**: Estructura fácil de entender y navegar
 - ✅ **Mantenibilidad**: Código organizado y fácil de modificar
