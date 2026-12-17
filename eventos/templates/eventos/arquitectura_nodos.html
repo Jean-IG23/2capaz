@@ -1,57 +1,42 @@
 {% extends 'eventos/base.html' %}
 
-{% block title %}Simulación 3 Nodos N-Capas - Sistema de Eventos Deportivos{% endblock %}
+{% block title %}Arquitectura en 2 Capas (2 Nodos) - Sistema de Eventos Deportivos{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h1>Arquitectura N-Capas en 3 Nodos</h1>
-        <p class="text-muted mb-0">Simulación distribuida: cada miembro del equipo opera y mantiene una capa independiente.</p>
+        <h1>Arquitectura en 2 Capas (2 Nodos)</h1>
+        <p class="text-muted mb-0">Cada integrante del equipo desarrolla y mantiene una capa independiente en su propia rama y nodo Docker.</p>
     </div>
     <a href="{% url 'eventos:arquitectura_nodos' %}" class="btn btn-outline-primary">Refrescar Estado</a>
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-md-4">
+    <div class="col-md-6">
         <div class="card border-primary h-100">
             <div class="card-header bg-primary text-white">
-                <strong>Nodo 1: {{ nodos.presentacion.nombre }}</strong>
+                <strong>Nodo 1: {{ nodos.aplicacion.nombre }}</strong>
             </div>
             <div class="card-body">
-                <p><strong>Responsable:</strong> {{ nodos.presentacion.miembro }}</p>
-                <p><strong>Capa:</strong> {{ nodos.presentacion.capa }}</p>
-                <p><strong>Host / Contenedor:</strong> <code>{{ nodos.presentacion.host }}</code></p>
-                <p><strong>Modo:</strong> {{ nodos.presentacion.modo }}</p>
-                <p class="mb-0"><strong>Estado:</strong> <span class="badge bg-success">{{ nodos.presentacion.estado }}</span></p>
+                <p><strong>Responsable:</strong> {{ nodos.aplicacion.miembro }}</p>
+                <p><strong>Capa:</strong> {{ nodos.aplicacion.capa }}</p>
+                <p><strong>Componentes:</strong> <code>{{ nodos.aplicacion.componentes }}</code></p>
+                <p><strong>Host / Contenedor:</strong> <code>{{ nodos.aplicacion.host }}</code></p>
+                <p><strong>Modo:</strong> {{ nodos.aplicacion.modo }}</p>
+                <p class="mb-0"><strong>Estado:</strong> <span class="badge bg-success">{{ nodos.aplicacion.estado }}</span></p>
             </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card border-warning h-100">
-            <div class="card-header bg-warning text-dark">
-                <strong>Nodo 2: {{ nodos.negocio.nombre }}</strong>
-            </div>
-            <div class="card-body">
-                <p><strong>Responsable:</strong> {{ nodos.negocio.miembro }}</p>
-                <p><strong>Capa:</strong> {{ nodos.negocio.capa }}</p>
-                <p><strong>Host / Contenedor:</strong> <code>{{ nodos.negocio.host }}</code></p>
-                <p class="mb-0">
-                    <strong>Estado:</strong>
-                    <span class="badge bg-{% if 'ONLINE' in nodos.negocio.estado %}success{% else %}danger{% endif %}">
-                        {{ nodos.negocio.estado }}
-                    </span>
-                </p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
+    <div class="col-md-6">
         <div class="card border-dark h-100">
             <div class="card-header bg-dark text-white">
-                <strong>Nodo 3: {{ nodos.datos.nombre }}</strong>
+                <strong>Nodo 2: {{ nodos.datos.nombre }}</strong>
             </div>
             <div class="card-body">
                 <p><strong>Responsable:</strong> {{ nodos.datos.miembro }}</p>
                 <p><strong>Capa:</strong> {{ nodos.datos.capa }}</p>
+                <p><strong>Componentes:</strong> <code>{{ nodos.datos.componentes }}</code></p>
+                <p><strong>Motor BD:</strong> {{ nodos.datos.motor }}</p>
                 <p><strong>Host / Contenedor:</strong> <code>{{ nodos.datos.host }}</code></p>
                 <p class="mb-0">
                     <strong>Estado:</strong>
@@ -66,7 +51,7 @@
 
 <div class="card">
     <div class="card-header bg-secondary text-white">
-        Trazabilidad en Tiempo Real entre Capas (Nodo 1 → Nodo 2 → Nodo 3)
+        Trazabilidad en Tiempo Real entre Capas (Nodo 1: Aplicación → Nodo 2: Datos)
     </div>
     <div class="card-body">
         {% if nodos.trazas %}
@@ -85,7 +70,7 @@
                     {% for t in nodos.trazas %}
                     <tr>
                         <td>{{ t.timestamp }}</td>
-                        <td><code>{{ t.origen }}</code> → <code>{{ t.destino }}</code> → <code>{{ t.datos }}</code></td>
+                        <td><code>{{ t.origen }}</code> → <code>{{ t.destino }}</code></td>
                         <td><code>{{ t.operacion }}</code></td>
                         <td><span class="badge bg-{% if t.estado == 'OK' %}success{% else %}danger{% endif %}">{{ t.estado }}</span></td>
                         <td>{{ t.detalle }}</td>
@@ -96,7 +81,7 @@
         </div>
         {% else %}
         <p class="text-muted mb-0">
-            Aún no hay trazas HTTP entre nodos en esta sesión (crea o edita un Equipo, Sede, Encuentro, Check-in o Sanción en modo Docker 3 nodos para observar los saltos en vivo).
+            Aún no hay trazas en esta sesión (crea o edita un Equipo, Sede, Encuentro, Check-in o Sanción para observar la comunicación en vivo entre Capa 1 y Capa 2).
         </p>
         {% endif %}
     </div>

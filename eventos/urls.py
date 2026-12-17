@@ -4,11 +4,12 @@ from . import api_negocio, views
 app_name = 'eventos'
 
 urlpatterns = [
-    # Home y Arquitectura 3 Nodos
+    # Home y Arquitectura 2 Capas (2 Nodos)
     path('', views.home, name='home'),
     path('arquitectura-nodos/', views.arquitectura_nodos_view, name='arquitectura_nodos'),
 
-    # API Interna de Capa 2 (nodo-negocio)
+    # API de Estado y Operaciones entre Capas
+    path('api/capas/health/', api_negocio.health_negocio, name='api_capas_health'),
     path('api/negocio/health/', api_negocio.health_negocio, name='api_negocio_health'),
     path('api/negocio/dispatch/', api_negocio.dispatch_negocio, name='api_negocio_dispatch'),
     path('api/negocio/reporte/', api_negocio.reporte_negocio, name='api_negocio_reporte'),

@@ -1,19 +1,17 @@
 from collections import deque
 from datetime import date, datetime
-import json
 import logging
 import socket
-import urllib.error
-import urllib.request
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 from . import services
 
 logger = logging.getLogger(__name__)
 
-# Registro en memoria de trazas recientes entre capas para visualización
+# Registro en memoria de trazas recientes entre Capa 1 (Aplicación) y Capa 2 (Datos)
 RECENT_NODE_TRACES = deque(maxlen=15)
 
 ALLOWED_SERVICES = {
@@ -32,7 +30,7 @@ DATE_FIELDS = {'fecha_fundacion', 'fecha_fin_suspension'}
 
 
 def serializar_payload(payload: dict) -> dict:
-    """Convertir objetos date/datetime a ISO-8601 para transporte HTTP entre nodos."""
+    """Convertir objetos date/datetime a ISO-8601."""
     serialized = {}
     for key, value in payload.items():
         if isinstance(value, datetime):
@@ -45,7 +43,7 @@ def serializar_payload(payload: dict) -> dict:
 
 
 def deserializar_payload(payload: dict) -> dict:
-    """Reconstruir campos date/datetime recibidos desde el nodo de presentación."""
+    """Reconstruir campos date/datetime si llegan en formato ISO."""
     parsed = {}
     for key, value in payload.items():
         if value is not None and isinstance(value, str):
@@ -66,7 +64,7 @@ def deserializar_payload(payload: dict) -> dict:
 
 
 def ejecutar_servicio_local(service_name: str, method_name: str, payload: dict):
-    """Ejecutar directamente un método de la capa de servicios."""
+    """Ejecutar directamente un método de la capa de servicios (Capa 1)."""
     service_cls = ALLOWED_SERVICES.get(service_name)
     if not service_cls:
         raise ValidationError(f"Servicio no permitido: {service_name}")
@@ -80,19 +78,14 @@ def ejecutar_servicio_local(service_name: str, method_name: str, payload: dict):
 
 
 class LayerBridge:
-    """Puente de comunicación entre la Capa de Presentación y la Capa de Lógica de Negocio."""
+    """Puente de comunicación entre Capa 1 (Aplicación: Presentación + Negocio) y Capa 2 (Datos)."""
 
     @staticmethod
-    def es_modo_distribuido() -> bool:
-        return bool(getattr(settings, 'DISTRIBUTED_3_NODES', False))
-
-    @staticmethod
-    def _registrar_traza(servicio: str, metodo: str, estado: str, detalle: str, nodo_destino: str):
+    def _registrar_traza(servicio: str, metodo: str, estado: str, detalle: str):
         RECENT_NODE_TRACES.appendleft({
             'timestamp': timezone.localtime().strftime('%H:%M:%S'),
-            'origen': getattr(settings, 'NODE_NAME', 'nodo-presentacion'),
-            'destino': nodo_destino,
-            'datos': getattr(settings, 'DATA_NODE_NAME', 'nodo-datos'),
+            'origen': getattr(settings, 'NODE_NAME', 'nodo-aplicacion'),
+            'destino': getattr(settings, 'DATA_NODE_NAME', 'nodo-datos'),
             'operacion': f"{servicio}.{metodo}",
             'estado': estado,
             'detalle': detalle,
@@ -101,128 +94,68 @@ class LayerBridge:
     @staticmethod
     def ejecutar(service_name: str, method_name: str, **payload):
         """
-        Ejecuta la operación en nodo-negocio por HTTP cuando DISTRIBUTED_3_NODES=True,
-        o en memoria en modo monolito/pruebas.
+        Ejecuta la lógica de negocio en Capa 1 (nodo-aplicacion) y persiste
+        mediante Repositories/ORM en Capa 2 (nodo-datos).
         """
-        if not LayerBridge.es_modo_distribuido():
-            logger.info("[MONOLITO] %s.%s", service_name, method_name)
-            return ejecutar_servicio_local(service_name, method_name, payload)
+        nodo_app = getattr(settings, 'NODE_NAME', 'nodo-aplicacion')
+        nodo_datos = getattr(settings, 'DATA_NODE_NAME', 'nodo-datos')
+        logger.info("[%s] %s.%s -> [%s]", nodo_app, service_name, method_name, nodo_datos)
 
-        negocio_url = getattr(settings, 'NEGOCIO_URL', 'http://nodo-negocio:8001').rstrip('/')
-        endpoint = f"{negocio_url}/api/negocio/dispatch/"
-        body = json.dumps({
-            'service': service_name,
-            'method': method_name,
-            'payload': serializar_payload(payload),
-        }).encode('utf-8')
-
-        req = urllib.request.Request(
-            endpoint,
-            data=body,
-            headers={
-                'Content-Type': 'application/json',
-                'X-Layer-Origin': getattr(settings, 'NODE_NAME', 'nodo-presentacion'),
-            },
-            method='POST',
-        )
-
-        logger.info("[NODO-PRESENTACION] -> POST %s (%s.%s)", endpoint, service_name, method_name)
         try:
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                data = json.loads(resp.read().decode('utf-8'))
-                LayerBridge._registrar_traza(
-                    service_name,
-                    method_name,
-                    'OK',
-                    f"HTTP {resp.status} procesado por {data.get('node', 'nodo-negocio')}",
-                    data.get('node', 'nodo-negocio'),
-                )
-                return data
-        except urllib.error.HTTPError as err:
-            raw = err.read().decode('utf-8', errors='replace')
-            try:
-                err_data = json.loads(raw)
-                msg = err_data.get('error', raw)
-            except json.JSONDecodeError:
-                msg = raw or f"Error HTTP {err.code}"
-            LayerBridge._registrar_traza(service_name, method_name, 'VALIDATION_ERROR', msg, 'nodo-negocio')
-            raise ValidationError(msg)
-        except urllib.error.URLError as err:
-            msg = f"Capa de Lógica de Negocio (nodo-negocio) no disponible: {err.reason}"
-            LayerBridge._registrar_traza(service_name, method_name, 'UNREACHABLE', msg, 'nodo-negocio')
-            raise ValidationError(msg)
+            resultado = ejecutar_servicio_local(service_name, method_name, payload)
+            LayerBridge._registrar_traza(
+                service_name,
+                method_name,
+                'OK',
+                f"Validado en {nodo_app} (Capa 1) y persistido en {nodo_datos} (Capa 2)",
+            )
+            return resultado
+        except ValidationError as exc:
+            msg = '; '.join(exc.messages) if hasattr(exc, 'messages') else str(exc)
+            LayerBridge._registrar_traza(service_name, method_name, 'VALIDATION_ERROR', msg)
+            raise
+        except Exception as exc:
+            LayerBridge._registrar_traza(service_name, method_name, 'DB_ERROR', str(exc))
+            raise ValidationError(f"Error al comunicar con Capa 2 ({nodo_datos}): {exc}")
 
     @staticmethod
     def verificar_estado_nodos() -> dict:
-        """Consultar el estado en vivo de los 3 nodos de la arquitectura."""
-        presentacion_info = {
-            'nombre': getattr(settings, 'NODE_NAME', 'nodo-presentacion'),
-            'capa': 'Capa 1: Presentación (Views / Forms / Templates)',
-            'miembro': 'Miembro 1 - Frontend & Controladores',
+        """Consultar el estado en vivo de los 2 nodos (Capa 1 Aplicación y Capa 2 Datos)."""
+        db_config = settings.DATABASES['default']
+        db_engine = db_config.get('ENGINE', '')
+        motor_bd = 'PostgreSQL 15' if 'postgresql' in db_engine else 'SQLite (Local)'
+        db_host = db_config.get('HOST') or 'localhost'
+
+        aplicacion_info = {
+            'nombre': getattr(settings, 'NODE_NAME', 'nodo-aplicacion'),
+            'capa': 'Capa 1: Aplicación (Presentación + Lógica de Negocio)',
+            'miembro': 'Miembro 1 — Rama: capa-aplicacion',
+            'componentes': 'views.py, forms.py, templates/, services.py',
             'host': socket.gethostname(),
+            'modo': 'Arquitectura en 2 Capas (2 Nodos)',
             'estado': 'ONLINE',
-            'modo': 'Distribuido (3 Nodos)' if LayerBridge.es_modo_distribuido() else 'Local Integrado',
         }
 
-        if not LayerBridge.es_modo_distribuido():
-            negocio_info = {
-                'nombre': 'servicios-locales',
-                'capa': 'Capa 2: Lógica de Negocio (Services)',
-                'miembro': 'Miembro 2 - Reglas de Negocio',
-                'host': socket.gethostname(),
-                'estado': 'ONLINE (In-Process)',
-            }
-            datos_info = {
-                'nombre': 'sqlite3 / db-local',
-                'capa': 'Capa 3: Acceso a Datos (Repositories / ORM / BD)',
-                'miembro': 'Miembro 3 - Persistencia & BD',
-                'host': 'localhost',
-                'estado': 'ONLINE',
-            }
-            return {
-                'presentacion': presentacion_info,
-                'negocio': negocio_info,
-                'datos': datos_info,
-                'trazas': list(RECENT_NODE_TRACES),
-            }
-
-        negocio_url = getattr(settings, 'NEGOCIO_URL', 'http://nodo-negocio:8001').rstrip('/')
         try:
-            with urllib.request.urlopen(f"{negocio_url}/api/negocio/health/", timeout=4) as resp:
-                data = json.loads(resp.read().decode('utf-8'))
-                negocio_info = {
-                    'nombre': data.get('node', 'nodo-negocio'),
-                    'capa': 'Capa 2: Lógica de Negocio (Services)',
-                    'miembro': 'Miembro 2 - Reglas de Negocio',
-                    'host': data.get('hostname', 'nodo-negocio'),
-                    'estado': 'ONLINE',
-                }
-                datos_info = {
-                    'nombre': data.get('data_node', 'nodo-datos'),
-                    'capa': 'Capa 3: Acceso a Datos (Repositories / PostgreSQL)',
-                    'miembro': 'Miembro 3 - Persistencia & BD',
-                    'host': data.get('db_host', 'nodo-datos'),
-                    'estado': 'ONLINE' if data.get('db_status') == 'OK' else f"ERROR: {data.get('db_status')}",
-                }
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1")
+                cursor.fetchone()
+            db_estado = 'ONLINE'
         except Exception as exc:
-            negocio_info = {
-                'nombre': 'nodo-negocio',
-                'capa': 'Capa 2: Lógica de Negocio (Services)',
-                'miembro': 'Miembro 2 - Reglas de Negocio',
-                'host': negocio_url,
-                'estado': f'OFFLINE ({exc})',
-            }
-            datos_info = {
-                'nombre': getattr(settings, 'DATA_NODE_NAME', 'nodo-datos'),
-                'capa': 'Capa 3: Acceso a Datos (Repositories / PostgreSQL)',
-                'miembro': 'Miembro 3 - Persistencia & BD',
-                'host': getattr(settings, 'DATA_NODE_NAME', 'nodo-datos'),
-                'estado': 'INACCESIBLE DESDE NEGOCIO',
-            }
+            db_estado = f'OFFLINE ({exc})'
+
+        datos_info = {
+            'nombre': getattr(settings, 'DATA_NODE_NAME', 'nodo-datos'),
+            'capa': 'Capa 2: Acceso a Datos y Persistencia',
+            'miembro': 'Miembro 2 — Rama: capa-datos',
+            'componentes': f'models.py, repositories.py, {motor_bd}',
+            'host': db_host,
+            'motor': motor_bd,
+            'estado': db_estado,
+        }
 
         return {
-            'presentacion': presentacion_info,
-            'negocio': negocio_info,
+            'aplicacion': aplicacion_info,
             'datos': datos_info,
             'trazas': list(RECENT_NODE_TRACES),
         }
