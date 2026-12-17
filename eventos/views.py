@@ -943,7 +943,7 @@ def exportar_reporte_csv_view(request):
 
 
 def arquitectura_nodos_view(request):
-    """Panel en vivo de la simulación N-Capas en 3 nodos y trazas entre capas."""
+    """Panel en vivo de la arquitectura en 2 capas (2 nodos) y trazas hacia datos."""
     estado_nodos = LayerBridge.verificar_estado_nodos()
     return render(request, 'eventos/arquitectura_nodos.html', {'nodos': estado_nodos})
 
