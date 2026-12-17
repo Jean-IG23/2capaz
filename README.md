@@ -1,45 +1,40 @@
 # Sistema de Eventos Deportivos
 
-Sistema web desarrollado con Django que implementa una arquitectura en 3 capas y el patrón MVC para la gestión de eventos deportivos, deportes y participantes.
+Sistema web desarrollado con Django que implementa una **arquitectura en 2 capas** (Two-Tier) con el patrón MVC y Repository para la gestión de eventos deportivos, deportes, sedes, equipos, encuentros, check-in, sanciones y reportes.
 
-## Arquitectura del Sistema
+## Arquitectura del Sistema (2 Capas)
 
-El proyecto sigue una arquitectura en 3 capas bien definida:
+El proyecto sigue una arquitectura en 2 capas bien definida, asignada a 2 integrantes (1 rama y 1 nodo Docker por capa):
 
 ```
-┌─────────────────────────────────────┐
-│   Capa de Presentación (Views)     │
-│   - Controllers (Django Views)      │
-│   - Templates (HTML)                │
-└─────────────────────────────────────┘
-              ↓
-┌─────────────────────────────────────┐
-│   Capa de Lógica de Negocio         │
-│   - Services (Business Logic)       │
-└─────────────────────────────────────┘
-              ↓
-┌─────────────────────────────────────┐
-│   Capa de Acceso a Datos            │
-│   - Models (Django ORM)              │
-│   - Repositories (Data Access)      │
-└─────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────┐
+│   Capa 1: Aplicación (Presentación + Lógica de Negocio)   │
+│   Nodo: nodo-aplicacion (Puerto 8000)                     │
+│   Rama: capa-aplicacion (Integrante 1)                    │
+│   - Views / Forms / Templates (Presentación MVC)          │
+│   - Services (Reglas de Negocio)                          │
+└───────────────────────────────────────────────────────────┘
+                            ↓
+┌───────────────────────────────────────────────────────────┐
+│   Capa 2: Acceso a Datos y Persistencia                   │
+│   Nodo: nodo-datos (Puerto 5432 - PostgreSQL 15)          │
+│   Rama: capa-datos (Integrante 2)                         │
+│   - Models (Django ORM) & Migrations                      │
+│   - Repositories (Data Access)                            │
+└───────────────────────────────────────────────────────────┘
 ```
 
 ### Capas Implementadas
 
-1. **Capa de Presentación**
-   - `views.py`: Controladores que manejan las peticiones HTTP
-   - `templates/`: Vistas HTML para la interfaz de usuario
-   - `forms.py`: Formularios Django para validación de entrada
+1. **Capa 1 — Aplicación (Presentación + Lógica de Negocio)** (`rama: capa-aplicacion`):
+   - `views.py`, `urls.py`, `forms.py`, `templates/`: Interfaz web, formularios y controladores HTTP.
+   - `services.py`, `layer_bridge.py`: Reglas de negocio, validaciones y orquestación.
+   - `DeporteService`, `SedeService`, `EquipoService`, `ParticipanteService`, `EventoService`, `EncuentroService`, `AcreditacionService`, `SancionService`, `ReporteService`.
 
-2. **Capa de Lógica de Negocio**
-   - `services.py`: Servicios que contienen la lógica de negocio y validaciones
-   - `DeporteService`, `EventoService`, `ParticipanteService`
-
-3. **Capa de Acceso a Datos**
-   - `models.py`: Modelos de datos (Django ORM)
-   - `repositories.py`: Repositorios que abstraen el acceso a la base de datos
-   - `DeporteRepository`, `EventoRepository`, `ParticipanteRepository`
+2. **Capa 2 — Acceso a Datos y Persistencia** (`rama: capa-datos`):
+   - `models.py`, `migrations/`: Entidades relacionales en Django ORM y esquema PostgreSQL 15.
+   - `repositories.py`: Repositorios que abstraen el acceso a la base de datos.
+   - `DeporteRepository`, `SedeRepository`, `EquipoRepository`, `ParticipanteRepository`, `EventoRepository`, `EncuentroRepository`, `AcreditacionRepository`, `SancionRepository`, `ReporteRepository`.
 
 ## Características
 
@@ -48,21 +43,27 @@ El proyecto sigue una arquitectura en 3 capas bien definida:
 - ✅ **Control de asistencia y acreditación (Check-in)** con códigos únicos y validación de sanciones activas
 - ✅ **Gestión de sanciones e incidencias** con seguimiento de resoluciones
 - ✅ **Reportes y estadísticas del evento** (tabla de posiciones, tasa de check-in, uso de sedes y exportación CSV)
-- ✅ **Despliegue Docker en 3 Nodos** (`nodo-presentacion`, `nodo-negocio`, `nodo-datos`) simulando 1 miembro por capa
+- ✅ **Despliegue Docker en 2 Nodos** (`nodo-aplicacion`, `nodo-datos`) simulando 1 integrante por capa
+- ✅ **División de Ramas Git por Capa** (`capa-aplicacion` y `capa-datos` integradas en `main`)
 - ✅ **ADRs e Informe de Auditoría de ADRs** en `docs/adr/` y `docs/INFORME_AUDITORIA_ADR.md`
 - ✅ **Guion de Video de Evidencia** en `GUION_VIDEO.md`
 - ✅ Pipeline CI/CD con GitHub Actions
 
-## Despliegue en Docker (3 Nodos N-Capas)
+## Despliegue en Docker (2 Capas / 2 Nodos)
 
 ```bash
 docker compose up --build -d
-docker compose exec nodo-negocio python manage.py seed_demo_data
+docker compose exec nodo-aplicacion python manage.py seed_demo_data
 ```
 
-- **Nodo 1 - Presentación (`nodo-presentacion`)**: http://localhost:8000 (Panel 3 Nodos: http://localhost:8000/arquitectura-nodos/)
-- **Nodo 2 - Lógica de Negocio (`nodo-negocio`)**: http://localhost:8001/api/negocio/health/
-- **Nodo 3 - Acceso a Datos (`nodo-datos`)**: PostgreSQL 15 en puerto `5432`
+- **Nodo 1 - Capa de Aplicación (`nodo-aplicacion`)**: http://localhost:8000 (Panel 2 Capas: http://localhost:8000/arquitectura-nodos/ | Salud API: http://localhost:8000/api/capas/health/)
+- **Nodo 2 - Capa de Datos (`nodo-datos`)**: PostgreSQL 15 en puerto `5432`
+
+## División de Ramas por Integrante
+
+- `capa-aplicacion` (Integrante 1 — Capa 1): `views.py`, `forms.py`, `urls.py`, `services.py`, `layer_bridge.py`, `api_negocio.py`, `templates/`, `static/`, `Dockerfile`.
+- `capa-datos` (Integrante 2 — Capa 2): `models.py`, `repositories.py`, `migrations/`, `admin.py`, `seed_demo_data.py`, `settings.py`, `docker-compose.yml`, `requirements.txt`.
+- `main`: Rama principal con ambas capas integradas.
 
 ## Modelos de Datos
 

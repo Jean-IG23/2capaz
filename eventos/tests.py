@@ -194,10 +194,15 @@ class NCapasModulosTestCase(TestCase):
             resp = self.client.get(reverse(url_name))
             self.assertEqual(resp.status_code, 200, f"Falló {url_name}")
 
-        # Health y dispatch de nodo-negocio
-        health = self.client.get(reverse('eventos:api_negocio_health'))
+        # Health de arquitectura 2 capas y dispatch de operaciones
+        health = self.client.get(reverse('eventos:api_capas_health'))
         self.assertEqual(health.status_code, 200)
+        self.assertEqual(health.json()['architecture'], '2-capas')
         self.assertEqual(health.json()['db_status'], 'OK')
+
+        health_legacy = self.client.get(reverse('eventos:api_negocio_health'))
+        self.assertEqual(health_legacy.status_code, 200)
+        self.assertEqual(health_legacy.json()['db_status'], 'OK')
 
         dispatch = self.client.post(
             reverse('eventos:api_negocio_dispatch'),

@@ -2,9 +2,9 @@ name: CI Pipeline
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, capa-aplicacion, capa-datos ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, capa-aplicacion, capa-datos ]
 
 jobs:
   lint:

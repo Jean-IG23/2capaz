@@ -14,7 +14,7 @@ SECRET_KEY = os.environ.get(
 
 DEBUG = os.environ.get('DEBUG', '1') in ('1', 'true', 'True')
 
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1,0.0.0.0,nodo-presentacion,nodo-negocio').split(',')
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1,0.0.0.0,nodo-aplicacion').split(',')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -95,11 +95,10 @@ STATICFILES_DIRS = [
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# Configuración de simulación distribuida N-Capas en 3 nodos
-DISTRIBUTED_3_NODES = os.environ.get('DISTRIBUTED_3_NODES', '0') in ('1', 'true', 'True')
-NODE_NAME = os.environ.get('NODE_NAME', 'nodo-local')
-NODE_ROLE = os.environ.get('NODE_ROLE', 'MONOLITO')
-NEGOCIO_URL = os.environ.get('NEGOCIO_URL', 'http://nodo-negocio:8001')
+# Configuración de arquitectura en 2 Capas (2 Nodos: Aplicación + Datos)
+ARCHITECTURE_LAYERS = int(os.environ.get('ARCHITECTURE_LAYERS', '2'))
+NODE_NAME = os.environ.get('NODE_NAME', 'nodo-aplicacion')
+NODE_ROLE = os.environ.get('NODE_ROLE', 'APLICACION')
 DATA_NODE_NAME = os.environ.get('DATA_NODE_NAME', 'nodo-datos')
 
 LOGGING = {
